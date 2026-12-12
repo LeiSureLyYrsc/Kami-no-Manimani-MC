@@ -2,20 +2,10 @@ import { createServer } from 'node:http'
 import { createReadStream, statSync } from 'node:fs'
 import { execFile } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-const files = {
-  '/': 'index.html',
-  '/index.html': 'index.html',
-  '/style.css': 'style.css',
-  '/app.js': 'app.js',
-  '/blocks.js': 'blocks.js',
-  '/world.js': 'world.js',
-  '/vendor/three.module.min.js': 'vendor/three.module.min.js',
-  '/vendor/three.core.min.js': 'vendor/three.core.min.js',
-  '/assets/kami.mp3': 'assets/kami.mp3',
-  '/assets/hanami.otf': 'assets/hanami.otf',
-  '/assets/lines.json': 'assets/lines.json',
-  '/assets/pulse.json': 'assets/pulse.json',
-}
+import { staticFiles } from './site.mjs'
+
+const files = Object.fromEntries(staticFiles.map(path => ['/' + path, path]))
+files['/'] = 'index.html'
 const mime = {
   html: 'text/html; charset=utf-8',
   css: 'text/css',
@@ -23,6 +13,7 @@ const mime = {
   json: 'application/json',
   mp3: 'audio/mpeg',
   otf: 'font/otf',
+  txt: 'text/plain; charset=utf-8',
 }
 const server = createServer((req, res) => {
   const name = files[req.url.split('?')[0]]
@@ -42,7 +33,7 @@ const server = createServer((req, res) => {
     end = size - 1
   const range = req.headers.range?.match(/^bytes=(\d*)-(\d*)$/)
   const headers = {
-    'Content-Type': mime[file.split('.').pop()],
+    'Content-Type': mime[file.split('.').pop()] ?? 'text/plain; charset=utf-8',
     'Accept-Ranges': 'bytes',
     'Cache-Control': 'no-cache',
     'Content-Security-Policy':

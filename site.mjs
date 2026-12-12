@@ -1,0 +1,21 @@
+// Only these files belong in the public site.
+export const staticFiles = [
+  'index.html',
+  'style.css',
+  'app.js',
+  'blocks.js',
+  'world.js',
+  'vendor/three.module.min.js',
+  'vendor/three.core.min.js',
+  'assets/kami.mp3',
+  'assets/hanami.otf',
+  'assets/zh.otf',
+  'assets/lines.json',
+  'assets/pulse.json',
+  'vendor/LICENSE',
+  'vendor/DotGothic16-OFL.txt',
+  'vendor/FusionPixel/OFL.txt',
+  'vendor/FusionPixel/LICENSES/ark-pixel/OFL.txt',
+  'vendor/FusionPixel/LICENSES/cubic-11/OFL.txt',
+  'vendor/FusionPixel/LICENSES/galmuri/LICENSE.txt',
+]

@@ -5,7 +5,9 @@ const $ = (id) => document.getElementById(id)
 const audio = $('track'),
   seek = $('seek'),
   volume = $('volume'),
-  words = $('words')
+  words = $('words'),
+  japanese = $('japanese'),
+  chinese = $('chinese')
 const clamp = (n) => Math.max(0, Math.min(1, n))
 const ease = (n) => clamp(n) ** 2 * (3 - 2 * clamp(n))
 const stamp = (t) => Math.floor(t / 60) + ':' + String(Math.floor(t % 60)).padStart(2, '0')
@@ -73,8 +75,8 @@ $('full').onclick = async () => {
 }
 $('lyrics').onclick = () => {
   lyrics = !lyrics
-  words.hidden = !lyrics
-  window.dispatchEvent(new Event('lyricschange'))
+  words.style.visibility = lyrics ? 'visible' : 'hidden'
+  words.setAttribute('aria-hidden', String(!lyrics))
   $('lyrics').setAttribute('aria-pressed', String(lyrics))
 }
 document.addEventListener('fullscreenchange', () => {
@@ -164,15 +166,14 @@ async function run() {
     ['lines', 'pulse'].map((name) => fetch('assets/' + name + '.json').then((r) => r.json())),
   )
   await logo($('logo'))
+  // Measure actual glyph advances after both offline fonts are available.
+  await Promise.all([document.fonts.load('24px Hanami', '神'), document.fonts.load('24px LyricsSC', '神')])
   const draw = stage($('stage'))
   let last = -1,
     prevTime = -1,
     prevWidth,
     prevHeight,
     prevClock = 0
-  window.addEventListener('lyricschange', () => {
-    prevTime = -1
-  })
   function frame(now) {
     requestAnimationFrame(frame)
     const t = audio.currentTime,
@@ -185,7 +186,11 @@ async function run() {
       (!still || now - prevClock < 42)
     )
       return
-    if (prevWidth !== innerWidth || prevHeight !== innerHeight) last = -1
+    if (prevWidth !== innerWidth || prevHeight !== innerHeight) {
+      const gap = innerHeight - $('play').getBoundingClientRect().top + Math.max(9, innerHeight * 0.018)
+      words.style.setProperty('--control-gap', gap + 'px')
+      last = -1
+    }
     prevTime = t
     prevWidth = innerWidth
     prevHeight = innerHeight
@@ -217,27 +222,35 @@ async function run() {
     while (current >= 0 && lines[current][0] > t) current--
     if (current !== last) {
       last = current
-      const text = lines[current]?.[1] || ''
-      words.replaceChildren(
+      const [, text, translation] = lines[current] ?? [0, '', '']
+      chinese.textContent = translation
+      japanese.replaceChildren(
         ...Array.from(text, (ch) => {
           let span = document.createElement('span')
           span.textContent = ch
           return span
         }),
       )
-      const size = Math.min(
-        innerWidth < innerHeight ? 6.3 : 5.3,
-        86 / Math.max(1, text.replace(/[a-z ]/gi, '').length + (text.match(/[a-z ]/gi) || []).length * 0.5),
-      )
-      words.style.fontSize = 'min(' + size + 'vw,7vh)'
+      // A long Japanese phrase should not shrink its shorter translation.
+      japanese.style.removeProperty('font-size')
+      chinese.style.removeProperty('font-size')
+      const available = innerWidth * 0.92
+      for (const line of [japanese, chinese]) {
+        const width = line.offsetWidth
+        if (width > available) {
+          const size = parseFloat(getComputedStyle(line).fontSize)
+          line.style.fontSize = (size * available) / width + 'px'
+        }
+      }
     }
-    if (current >= 0 && lyrics) {
+    if (current >= 0) {
       const age = t - lines[current][0],
         duration = (lines[current + 1]?.[0] ?? 256.4) - lines[current][0]
-      const n = words.childElementCount
+      const n = japanese.childElementCount
       words.style.opacity = clamp((duration - age) / 0.115)
+      chinese.style.opacity = ease(age / 0.12)
       for (let i = 0; i < n; i++) {
-        const span = words.children[i],
+        const span = japanese.children[i],
           show = ease((age - (i / n) * Math.min(0.43, duration * 0.21)) / 0.19)
         span.style.opacity = show
         span.style.transform =

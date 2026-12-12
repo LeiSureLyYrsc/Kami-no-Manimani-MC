@@ -16,9 +16,24 @@
 | 前进或后退 5 秒 | →、← |
 | 调整音量 | ↑、↓ |
 | 静音 | M |
-| 切换日文歌词 | C |
+| 切换中日双语歌词 | C |
 | 切换全屏 | F |
 | 从头播放 | R |
+
+## Cloudflare 部署
+
+每个仓库单独导入，生产分支为 `main`，根目录保留默认值。构建只需要 Node.js，不需要密钥或环境变量。
+
+- **Cloudflare Pages** 选择框架预设 None，构建命令填 `node build.mjs`，输出目录填 `dist`。
+- **Cloudflare Workers** 使用名称 `kami-no-manimani-mc`，部署命令填 `npx wrangler deploy`。仓库中的 `wrangler.jsonc` 已配置构建命令和静态资源目录，单独的构建命令栏可留空。
+
+本地运行 `node build.mjs` 可生成同样的 `dist/`。构建按 `site.mjs` 列表复制所需文件并检查双语歌词时间。新增网页资源时也要更新列表。
+
+## 双语歌词
+
+默认上行显示日文原词，下行显示简体中文译词。两行共用歌曲时间轴，按 C 或点击字幕按钮即可一起开关。中文为根据日文原词所作的意译。编辑 `assets/lines.json` 时，每行格式为 `[开始秒数, 日文, 中文]`，两段文字均为空时清屏。
+
+中文字体 `assets/zh.otf` 为 Fusion Pixel 12px 简体中文等宽版的用字子集，许可见 `vendor/FusionPixel/`。如新增字库以外的字符，浏览器会使用系统字体补齐。
 
 ## 项目结构
 
